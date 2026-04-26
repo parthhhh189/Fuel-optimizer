@@ -1,0 +1,173 @@
+{
+    "info": {
+        "name": "Fuel Route Optimizer API",
+        "description": "Complete test suite for the Fuel Route Optimizer Django API.\n\nSetup:\n1. Set the `base_url` variable to your server (default: http://localhost:8000)\n2. Set `ors_api_key` if testing the health endpoint config\n3. Run the Health Check first to confirm station data is loaded\n4. Then try the Route endpoint with any US city pair",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8000",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "1. Health Check",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{base_url}}/api/health/",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "health", ""]
+                },
+                "description": "Verify the service is running and station data has loaded.\n\nExpect:\n- status: 'ok'\n- station_data.loaded: true\n- station_data.count: ~7900+"
+            },
+            "response": []
+        },
+        {
+            "name": "2. Route — Chicago to LA (Cross Country)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {"key": "Content-Type", "value": "application/json"}
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"start\": \"Chicago, IL\",\n    \"end\": \"Los Angeles, CA\"\n}",
+                    "options": {"raw": {"language": "json"}}
+                },
+                "url": {
+                    "raw": "{{base_url}}/api/route/",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "route", ""]
+                },
+                "description": "Classic cross-country route. ~2,000 miles, expect 4-5 fuel stops.\n\nKey things to show in Loom:\n- total_fuel_cost_usd vs savings_vs_worst_case_usd\n- fuel_stops array with optimal stations\n- metadata.timing_ms showing how fast each component is\n- external_api_calls: 3 (geocode×2 + route×1)"
+            },
+            "response": []
+        },
+        {
+            "name": "3. Route — New York to Miami",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {"key": "Content-Type", "value": "application/json"}
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"start\": \"New York, NY\",\n    \"end\": \"Miami, FL\"\n}",
+                    "options": {"raw": {"language": "json"}}
+                },
+                "url": {
+                    "raw": "{{base_url}}/api/route/",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "route", ""]
+                },
+                "description": "East coast corridor. ~1,280 miles, 3-4 stops."
+            },
+            "response": []
+        },
+        {
+            "name": "4. Route — Dallas to Denver",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {"key": "Content-Type", "value": "application/json"}
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"start\": \"Dallas, TX\",\n    \"end\": \"Denver, CO\"\n}",
+                    "options": {"raw": {"language": "json"}}
+                },
+                "url": {
+                    "raw": "{{base_url}}/api/route/",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "route", ""]
+                },
+                "description": "Shorter route through Texas/Oklahoma/Colorado. ~960 miles, 2-3 stops.\nGood for showing the look-ahead algorithm picking cheaper stations."
+            },
+            "response": []
+        },
+        {
+            "name": "5. Stations Near Chicago (Debug)",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{base_url}}/api/stations/nearby/?lat=41.878&lng=-87.629&radius=30",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "stations", "nearby", ""],
+                    "query": [
+                        {"key": "lat", "value": "41.878"},
+                        {"key": "lng", "value": "-87.629"},
+                        {"key": "radius", "value": "30"}
+                    ]
+                },
+                "description": "Show the station price data in raw form. Great for demonstrating the dataset coverage and the spatial index working in real time."
+            },
+            "response": []
+        },
+        {
+            "name": "6. Stations Near LA",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{base_url}}/api/stations/nearby/?lat=34.052&lng=-118.243&radius=25",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "stations", "nearby", ""],
+                    "query": [
+                        {"key": "lat", "value": "34.052"},
+                        {"key": "lng", "value": "-118.243"},
+                        {"key": "radius", "value": "25"}
+                    ]
+                },
+                "description": "Verify station coverage on the west coast."
+            },
+            "response": []
+        },
+        {
+            "name": "7. Error — Same Start and End",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {"key": "Content-Type", "value": "application/json"}
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"start\": \"Chicago, IL\",\n    \"end\": \"Chicago, IL\"\n}",
+                    "options": {"raw": {"language": "json"}}
+                },
+                "url": {
+                    "raw": "{{base_url}}/api/route/",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "route", ""]
+                },
+                "description": "Demonstrates clean validation error handling.\nExpect 400 with code: VALIDATION_ERROR"
+            },
+            "response": []
+        },
+        {
+            "name": "8. Error — Missing Fields",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {"key": "Content-Type", "value": "application/json"}
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"start\": \"Chicago, IL\"\n}",
+                    "options": {"raw": {"language": "json"}}
+                },
+                "url": {
+                    "raw": "{{base_url}}/api/route/",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "route", ""]
+                },
+                "description": "Missing 'end' field. Expect 400 with field-level error detail."
+            },
+            "response": []
+        }
+    ]
+}
